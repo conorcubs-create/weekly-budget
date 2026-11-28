@@ -27,3 +27,8 @@ li,article{border-top:1px solid #dbe5df;padding:.6rem 0;overflow-wrap:anywhere}
 li{display:flex;justify-content:space-between;flex-wrap:wrap;align-items:center;gap:.55rem}
 li button,article button.secondary{background:white;color:var(--accent)}
 progress{display:block;width:min(100%,25rem);height:1rem;accent-color:var(--accent)}
+.budget-nav,#month-weeks,.row-actions{display:flex;flex-wrap:wrap;gap:.5rem}
+.budget-nav{margin-top:1rem}
+.budget-nav button,#month-weeks button{min-height:2.75rem}
+.budget-nav button[aria-pressed="false"],#month-weeks button[aria-pressed="false"]{background:#fff;color:var(--accent)}
+#income-form button,#entry button{min-height:2.75rem}

@@ -12,11 +12,14 @@ const localToday = () => {
 const access = $('access');
 const password = access.elements.password;
 const confirmation = access.elements.confirmation;
+const incomeForm = $('income-form');
+const monthName = new Intl.DateTimeFormat('en-US',{month:'long',year:'numeric',timeZone:'UTC'});
 let snapshot = null;
 let session;
 let data;
 let busy = false;
 let restoreFile;
+let editingIncome;
 
 function read() {
   return localStorage.getItem(storageKey);
@@ -70,18 +73,30 @@ function show() {
   $('gate').hidden = true;
   $('budget').hidden = false;
   $('lock').hidden = false;
-  render();
+  const today = localToday();
+  const dates = [...data.entries,...data.paid,...data.contributions,...data.bills].map(item => item.date).sort();
+  const [first,last] = monthBounds(today);
+  const plannedDates = [...dates,...weekData(data,first,last).upcoming.map(item => item.date)].sort();
+  const currentMonth = plannedDates.filter(date => date >= first && date <= last);
+  const currentWeek = monday(today);
+  const startingDate = currentMonth.some(date => date >= currentWeek && date <= shift(currentWeek,6)) ? today :
+    currentMonth.find(date => date >= today) ?? currentMonth.at(-1) ??
+    plannedDates.find(date => date >= today) ?? plannedDates.at(-1) ?? today;
+  selectDate(startingDate);
+  showPanel('planner');
 }
 
 function clearPrivateView() {
   data = undefined;
   session = undefined;
   snapshot = null;
-  for (const id of ['totals','week-entries','week-label','bills','goals','history']) $(id).replaceChildren();
+  for (const id of ['totals','week-entries','week-label','month-totals','month-weeks',
+    'income-month','income-entries','bills','goals','history']) $(id).replaceChildren();
   for (const id of ['entry','bill','goal','access']) $(id).reset();
   $('week').value = localToday();
   $('entry').elements.date.value = localToday();
   $('bill').elements.date.value = localToday();
+  resetIncome(localToday());
 }
 
 access.addEventListener('submit', event => {
@@ -186,10 +201,10 @@ function record(list,label,actionLabel,action) {
   list.append(row);
 }
 
-function remove(collection,item,message) {
+function remove(collection,item,message,afterSave) {
   return () => {
     if (busy || !confirm(message)) return;
-    change(next => {next[collection] = next[collection].filter(row => row.id !== item.id);});
+    change(next => {next[collection] = next[collection].filter(row => row.id !== item.id);},afterSave);
   };
 }
 
@@ -203,37 +218,150 @@ for (const [id,collection] of [['entry','entries'],['bill','bills'],['goal','goa
     event.preventDefault();
     const fields = new FormData(form);
     const item = {name:fields.get('name').trim(),amount:Math.round(Number(fields.get('amount'))*100)};
-    for (const key of ['date','kind','repeat']) {
+    if (id === 'entry') item.kind = 'expense';
+    for (const key of ['date','repeat']) {
       if (fields.has(key)) item[key] = fields.get(key);
     }
     add(collection,item,() => {
       form.reset();
       if (item.date) form.elements.date.value = item.date;
-      if (id === 'entry') $('week').value = item.date;
+      if (id === 'entry') selectDate(item.date,false);
     });
   });
 }
 
 $('week').addEventListener('change', () => {
   if (!data || !$('week').value || !$('week').validity.valid) return;
-  $('entry').elements.date.value = $('week').value;
-  render();
+  selectDate($('week').value);
 });
+
+for (const id of ['month','income-period']) {
+  $(id).addEventListener('change', () => {
+    const month = $(id).value;
+    if (!data || !/^\d{4}-(0[1-9]|1[0-2])$/.test(month) ||
+      month < '1900-01' || month > '9998-12') return;
+    selectDate(month + '-01');
+  });
+}
+
+function showPanel(panel) {
+  for (const key of ['planner','income']) {
+    const active = key === panel;
+    $(key + '-panel').hidden = !active;
+    $(key + '-tab').setAttribute('aria-pressed',String(active));
+  }
+}
+$('planner-tab').addEventListener('click', () => showPanel('planner'));
+$('income-tab').addEventListener('click', () => showPanel('income'));
+
+function resetIncome(date) {
+  editingIncome = undefined;
+  incomeForm.reset();
+  incomeForm.elements.date.value = date;
+  $('income-save').textContent = 'Add income';
+  $('income-cancel').hidden = true;
+}
+
+function selectDate(date, redraw = true) {
+  $('week').value = date;
+  $('month').value = date.slice(0,7);
+  $('income-period').value = date.slice(0,7);
+  $('entry').elements.date.value = date;
+  if (editingIncome || !incomeForm.elements.name.value) resetIncome(date);
+  if (redraw) render();
+}
+
+$('income-cancel').addEventListener('click', () => resetIncome($('week').value));
+incomeForm.addEventListener('submit', event => {
+  event.preventDefault();
+  const fields = new FormData(incomeForm);
+  const item = {kind:'income',name:fields.get('name').trim(),date:fields.get('date'),
+    amount:Math.round(Number(fields.get('amount'))*100)};
+  const saved = () => {
+    resetIncome(item.date);
+    selectDate(item.date,false);
+  };
+  if (editingIncome) {
+    const id = editingIncome;
+    change(next => {
+      next.entries = next.entries.map(entry => entry.id === id ? {...entry,...item} : entry);
+    },saved);
+  } else {
+    add('entries',item,saved);
+  }
+});
+
+function summary(list, totals) {
+  list.replaceChildren();
+  for (const [label,total] of [['Income',totals.income],['Expenses & bills',totals.expenses],
+    ['Savings',totals.savings],['Planned balance',totals.remaining]]) {
+    const tile = element('div');
+    tile.append(element('dt',label),element('dd',money(total)));
+    list.append(tile);
+  }
+}
+
+function monthBounds(date) {
+  const first = date.slice(0,7) + '-01';
+  return [first,shift(shift(first,32).slice(0,7) + '-01',-1)];
+}
+
+function renderMonth(chosen, start) {
+  const [first,last] = monthBounds(chosen);
+  summary($('month-totals'),weekData(data,first,last));
+  const weeks = $('month-weeks');
+  weeks.replaceChildren();
+  for (let date = monday(first); date <= last; date = shift(date,7)) {
+    const weekStart = date < first ? first : date;
+    const weekEnd = shift(date,6) > last ? last : shift(date,6);
+    const option = button(weekStart.slice(-2) + '–' + weekEnd.slice(-2),
+      () => {
+        if (date === start) return;
+        selectDate(weekStart);
+        weeks.querySelector('[aria-pressed="true"]').focus();
+      });
+    option.setAttribute('aria-label','Week of ' + weekStart + ' through ' + weekEnd);
+    option.setAttribute('aria-pressed',String(date === start));
+    weeks.append(option);
+  }
+  const label = monthName.format(new Date(first + 'T00:00:00Z'));
+  const incomes = data.entries.filter(item => item.kind === 'income' && item.date >= first && item.date <= last)
+    .sort(order);
+  $('income-month').textContent = label + ' income · ' + money(sum(incomes));
+  const list = $('income-entries');
+  list.replaceChildren();
+  if (!incomes.length) record(list,'No income entered for this month.');
+  for (const item of incomes) {
+    const row = element('li');
+    row.append(element('span',item.date + ' · ' + item.name + ' · ' + money(item.amount)));
+    const actions = element('div');
+    actions.className = 'row-actions';
+    actions.append(button('Edit',() => {
+      editingIncome = item.id;
+      incomeForm.elements.name.value = item.name;
+      incomeForm.elements.date.value = item.date;
+      incomeForm.elements.amount.value = (item.amount / 100).toFixed(2);
+      $('income-save').textContent = 'Save income';
+      $('income-cancel').hidden = false;
+      incomeForm.elements.name.focus();
+    }),button('Remove',remove('entries',item,'Remove income for ' + item.name + '?',() => {
+      if (editingIncome === item.id) resetIncome(chosen);
+    })));
+    row.append(actions);
+    list.append(row);
+  }
+}
 
 function render() {
   const chosen = $('week').validity.valid && $('week').value || localToday();
   const start = monday(chosen);
   const week = weekData(data,start);
   $('week-label').textContent = start + ' to ' + shift(start,6);
-  $('totals').replaceChildren();
-  for (const [label,total] of [['Income',week.income],['Expenses & bills',week.expenses],
-    ['Savings',week.savings],['Planned balance',week.remaining]]) {
-    const tile = element('div');
-    tile.append(element('dt',label),element('dd',money(total)));
-    $('totals').append(tile);
-  }
+  summary($('totals'),week);
+  renderMonth(chosen,start);
   const rows = [
-    ...week.entries.map(item => ({item,type:item.kind,collection:'entries'})),
+    ...week.entries.filter(item => item.kind === 'expense')
+      .map(item => ({item,type:item.kind,collection:'entries'})),
     ...week.paid.map(item => ({item,type:'Bill paid',collection:'paid'})),
     ...week.upcoming.map(item => ({item,type:'Bill due'})),
     ...week.contributions.map(item => ({item,type:'Savings',collection:'contributions'}))

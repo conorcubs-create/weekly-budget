@@ -75,12 +75,12 @@ function due(bill, date) {
     number === Math.min(firstDay, new Date(Date.UTC(year, month, 0)).getUTCDate());
 }
 
-export function weekData(data, start) {
-  const end = shift(start,6);
+export function weekData(data, start, end = shift(start,6)) {
   const inWeek = item => item.date >= start && item.date <= end;
   const paid = data.paid.filter(inWeek);
   const paidKeys = new Set(paid.map(item => item.bill + ':' + item.date));
-  const upcoming = Array.from({length:7}, (_,i) => shift(start,i)).flatMap(date =>
+  const days = (timestamp(end) - timestamp(start)) / day + 1;
+  const upcoming = Array.from({length:days}, (_,i) => shift(start,i)).flatMap(date =>
     data.bills.filter(bill => due(bill,date) && !paidKeys.has(bill.id + ':' + date))
       .map(bill => ({...bill,date})));
   const entries = data.entries.filter(inWeek);

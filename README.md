@@ -13,7 +13,8 @@ See [GitHub’s Pages publishing instructions](https://docs.github.com/en/pages/
 
 ## Use the app
 
-- Create a passphrase of at least 12 characters. Add income and expenses by date. The planner groups dates into Monday–Sunday weeks and shows income less expenses, scheduled bills and recorded savings.
+- Create a passphrase of at least 12 characters. Use **Planner** for calendar-month totals and to see a selected week's expenses and bills. Choose another week or add an expense from the same screen. Weeks run Monday through Sunday and may include days from adjacent months. The monthly totals include only dates within that month.
+- Use **Income** to add, edit or remove a paycheck. Its date determines the week and month it contributes to. Individual paychecks appear in Income and History. The planner shows the income totals.
 - Add weekly, biweekly, monthly or annual bills. Short months use their final day when the original due day is missing. Mark a bill paid in its due week. The payment is logged on its scheduled date, and the planned amount is counted once.
 - Add a savings target and date each contribution. History lists entries, paid bills and savings contributions. Removing a recurring schedule or savings goal preserves previous payments or contributions. Removing an individual record also removes it from history.
 - Use **Backups → Download encrypted backup**. On another browser or device, choose **Restore encrypted backup** and enter the passphrase used for the file. Successful restore replaces the existing local budget after confirmation. Use the backup's passphrase for later unlocks.
