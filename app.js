@@ -20,6 +20,7 @@ let data;
 let busy = false;
 let restoreFile;
 let editingIncome;
+let incomeCard;
 
 function read() {
   return localStorage.getItem(storageKey);
@@ -83,13 +84,14 @@ function show() {
     currentMonth.find(date => date >= today) ?? currentMonth.at(-1) ??
     plannedDates.find(date => date >= today) ?? plannedDates.at(-1) ?? today;
   selectDate(startingDate);
-  showPanel('planner');
 }
 
 function clearPrivateView() {
   data = undefined;
   session = undefined;
   snapshot = null;
+  $('income-panel').hidden = true;
+  incomeCard = undefined;
   for (const id of ['totals','week-entries','week-label','month-totals','month-weeks',
     'income-month','income-entries','bills','goals','history']) $(id).replaceChildren();
   for (const id of ['entry','bill','goal','access']) $(id).reset();
@@ -235,24 +237,22 @@ $('week').addEventListener('change', () => {
   selectDate($('week').value);
 });
 
-for (const id of ['month','income-period']) {
-  $(id).addEventListener('change', () => {
-    const month = $(id).value;
-    if (!data || !/^\d{4}-(0[1-9]|1[0-2])$/.test(month) ||
-      month < '1900-01' || month > '9998-12') return;
-    selectDate(month + '-01');
-  });
-}
+$('month').addEventListener('change', () => {
+  const month = $('month').value;
+  if (!data || !/^\d{4}-(0[1-9]|1[0-2])$/.test(month) ||
+    month < '1900-01' || month > '9998-12') return;
+  selectDate(month + '-01');
+});
 
-function showPanel(panel) {
-  for (const key of ['planner','income']) {
-    const active = key === panel;
-    $(key + '-panel').hidden = !active;
-    $(key + '-tab').setAttribute('aria-pressed',String(active));
+function setIncomeOpen(open) {
+  $('income-panel').hidden = !open;
+  incomeCard.setAttribute('aria-expanded',String(open));
+  if (!open) {
+    resetIncome($('week').value);
+    incomeCard.focus();
   }
 }
-$('planner-tab').addEventListener('click', () => showPanel('planner'));
-$('income-tab').addEventListener('click', () => showPanel('income'));
+$('income-close').addEventListener('click', () => setIncomeOpen(false));
 
 function resetIncome(date) {
   editingIncome = undefined;
@@ -265,7 +265,6 @@ function resetIncome(date) {
 function selectDate(date, redraw = true) {
   $('week').value = date;
   $('month').value = date.slice(0,7);
-  $('income-period').value = date.slice(0,7);
   $('entry').elements.date.value = date;
   if (editingIncome || !incomeForm.elements.name.value) resetIncome(date);
   if (redraw) render();
@@ -291,12 +290,21 @@ incomeForm.addEventListener('submit', event => {
   }
 });
 
-function summary(list, totals) {
+function summary(list, totals, manageIncome = false) {
   list.replaceChildren();
   for (const [label,total] of [['Income',totals.income],['Expenses & bills',totals.expenses],
-    ['Savings',totals.savings],['Planned balance',totals.remaining]]) {
-    const tile = element('div');
-    tile.append(element('dt',label),element('dd',money(total)));
+    ['Recorded savings',totals.savings],
+    [totals.remaining < 0 ? 'Planned shortfall' : 'Available to save',Math.abs(totals.remaining)]]) {
+    const editable = manageIncome && label === 'Income';
+    const tile = editable ? button('',() => setIncomeOpen($('income-panel').hidden)) : element('div');
+    tile.className = 'summary-tile';
+    tile.append(element('span',label),element('strong',money(total)));
+    if (editable) {
+      tile.append(element('span','Manage income'));
+      tile.setAttribute('aria-controls','income-panel');
+      tile.setAttribute('aria-expanded',String(!$('income-panel').hidden));
+      incomeCard = tile;
+    }
     list.append(tile);
   }
 }
@@ -308,7 +316,7 @@ function monthBounds(date) {
 
 function renderMonth(chosen, start) {
   const [first,last] = monthBounds(chosen);
-  summary($('month-totals'),weekData(data,first,last));
+  summary($('month-totals'),weekData(data,first,last),true);
   const weeks = $('month-weeks');
   weeks.replaceChildren();
   for (let date = monday(first); date <= last; date = shift(date,7)) {

@@ -19,16 +19,20 @@ input,select,button{font:inherit;max-width:100%;padding:.55rem .7rem;border:1px 
 button{background:var(--accent);border-color:var(--accent);color:white;font-weight:650;cursor:pointer}
 button:disabled{opacity:.6;cursor:wait}
 :focus-visible{outline:3px solid #bf683a;outline-offset:2px}
-dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr));gap:.55rem}
-dl div{background:#e9f3ed;border-radius:.55rem;padding:.75rem}
-dt{font-size:.9rem}dd{margin:0;font-weight:750;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr));gap:.55rem;margin:1em 0}
+.summary-tile{display:grid;align-content:start;gap:.15rem;background:#e9f3ed;border:1px solid transparent;border-radius:.55rem;padding:.75rem;text-align:left;overflow-wrap:anywhere}
+.summary-tile span{font-size:.9rem}.summary-tile strong{font-weight:750;font-variant-numeric:tabular-nums}
+button.summary-tile{color:#152f29;border-color:#829b90;font-weight:inherit}
+button.summary-tile span:last-child{color:var(--accent);font-weight:650;text-decoration:underline}
+button.summary-tile[aria-expanded="true"]{border-color:var(--accent);background:#dcece3}
+#income-panel{border-top:1px solid #dbe5df;padding:.9rem 0;margin-bottom:.75rem}
 ul{list-style:none;padding:0;margin:0}
 li,article{border-top:1px solid #dbe5df;padding:.6rem 0;overflow-wrap:anywhere}
 li{display:flex;justify-content:space-between;flex-wrap:wrap;align-items:center;gap:.55rem}
 li button,article button.secondary{background:white;color:var(--accent)}
 progress{display:block;width:min(100%,25rem);height:1rem;accent-color:var(--accent)}
-.budget-nav,#month-weeks,.row-actions{display:flex;flex-wrap:wrap;gap:.5rem}
-.budget-nav{margin-top:1rem}
-.budget-nav button,#month-weeks button{min-height:2.75rem}
-.budget-nav button[aria-pressed="false"],#month-weeks button[aria-pressed="false"]{background:#fff;color:var(--accent)}
+#month-weeks,.row-actions{display:flex;flex-wrap:wrap;gap:.5rem}
+#month-weeks button{min-height:2.75rem}
+#month-weeks button[aria-pressed="false"]{background:#fff;color:var(--accent)}
 #income-form button,#entry button{min-height:2.75rem}
+.summary-note{font-size:.9rem;margin-bottom:.9rem}

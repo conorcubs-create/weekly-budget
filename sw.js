@@ -1,6 +1,6 @@
 const base = new URL(self.registration.scope);
 const prefix = 'weekly-budget:' + base.pathname + ':';
-const cacheName = prefix + 'v2';
+const cacheName = prefix + 'v4';
 const assets = ['./', './index.html', './style.css', './app.js', './budget.js',
   './manifest.webmanifest', './icon-192.png', './icon-512.png'].map(path => new URL(path, base).href);
 

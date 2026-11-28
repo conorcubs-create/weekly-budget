@@ -26,19 +26,27 @@
 <label class="file">Restore encrypted backup<input id="restore" type="file" accept=".json,application/json"></label>
 </section>
 <div id="budget" hidden>
-<nav class="budget-nav" aria-label="Budget views">
-<button id="planner-tab" type="button" aria-controls="planner-panel" aria-pressed="true">Planner</button>
-<button id="income-tab" type="button" aria-controls="income-panel" aria-pressed="false">Income</button>
-</nav>
-<div id="planner-panel">
 <section>
 <div class="bar"><h2>Month overview</h2><label>Month<input id="month" type="month" min="1900-01" max="9998-12"></label></div>
-<dl id="month-totals"></dl>
+<div class="summary" id="month-totals"></div>
+<p class="summary-note">Available to save is the amount left after planned expenses, bills, and recorded savings.</p>
+<div id="income-panel" role="region" aria-labelledby="income-heading" hidden>
+<div class="bar"><h3 id="income-heading">Manage income</h3><button id="income-close" type="button">Done</button></div>
+<p id="income-month"></p>
+<form id="income-form">
+<label>Income source<input name="name" required maxlength="100"></label>
+<label>Pay date<input name="date" type="date" required min="1900-01-01" max="9998-12-31"></label>
+<label>Amount (USD)<input name="amount" type="number" min="0.01" max="9999999.99" step="0.01" required></label>
+<button id="income-save">Add income</button>
+<button id="income-cancel" type="button" hidden>Cancel edit</button>
+</form>
+<ul id="income-entries"></ul>
+</div>
 <div id="month-weeks" aria-label="Weeks in this month"></div>
 </section>
 <section>
 <div class="bar"><h2>Weekly planner</h2><label>Choose a date<input id="week" type="date" min="1900-01-01" max="9998-12-31"></label></div>
-<p id="week-label"></p><dl id="totals"></dl>
+<p id="week-label"></p><div class="summary" id="totals"></div>
 <form id="entry">
 <label>Description<input name="name" required maxlength="100"></label>
 <label>Date<input name="date" type="date" required min="1900-01-01" max="9998-12-31"></label>
@@ -64,19 +72,6 @@
 <label>Target (USD)<input name="amount" type="number" min="0.01" max="9999999.99" step="0.01" required></label>
 <button>Add goal</button></form>
 <div id="goals"></div>
-</section>
-</div>
-<section id="income-panel" hidden>
-<div class="bar"><h2>Income</h2><label>Month<input id="income-period" type="month" min="1900-01" max="9998-12"></label></div>
-<p id="income-month"></p>
-<form id="income-form">
-<label>Income source<input name="name" required maxlength="100"></label>
-<label>Pay date<input name="date" type="date" required min="1900-01-01" max="9998-12-31"></label>
-<label>Amount (USD)<input name="amount" type="number" min="0.01" max="9999999.99" step="0.01" required></label>
-<button id="income-save">Add income</button>
-<button id="income-cancel" type="button" hidden>Cancel edit</button>
-</form>
-<ul id="income-entries"></ul>
 </section>
 <section><h2>History</h2><p>Budget entries, paid bills and savings contributions across all weeks.</p><ul id="history"></ul></section>
 <section><h2>Backups</h2><p>Keep backups private. You’ll need the passphrase used to create the backup.</p><button id="export">Download encrypted backup</button>
