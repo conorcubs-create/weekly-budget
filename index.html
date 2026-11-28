@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#152f29">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; connect-src 'self'">
+<title>Weekly Budget</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<link rel="stylesheet" href="./style.css">
+<script type="module" src="./app.js"></script>
+</head>
+<body>
+<header><div><h1>Weekly Budget</h1><p id="offline">Preparing offline access…</p></div><button id="lock" hidden>Lock budget</button></header>
+<main>
+<p id="notice" role="status" aria-live="polite"></p>
+<section id="gate">
+<h2 id="gate-title"></h2>
+<form id="access"><label>Passphrase<input name="password" type="password" required></label>
+<label id="confirmation">Confirm passphrase<input name="confirmation" type="password" autocomplete="new-password"></label>
+<button id="access-button"></button></form>
+<p id="gate-help"></p>
+<button id="cancel-restore" type="button" hidden>Cancel restore</button>
+<label class="file">Restore encrypted backup<input id="restore" type="file" accept=".json,application/json"></label>
+</section>
+<div id="budget" hidden>
+<section>
+<div class="bar"><h2>Weekly planner</h2><label>Choose a date<input id="week" type="date" min="1900-01-01" max="9998-12-31"></label></div>
+<p id="week-label"></p><dl id="totals"></dl>
+<form id="entry">
+<label>Description<input name="name" required maxlength="100"></label>
+<label>Type<select name="kind"><option value="income">Income</option><option value="expense">Expense</option></select></label>
+<label>Date<input name="date" type="date" required min="1900-01-01" max="9998-12-31"></label>
+<label>Amount (USD)<input name="amount" type="number" min="0.01" max="9999999.99" step="0.01" required></label>
+<button>Add entry</button></form>
+<ul id="week-entries"></ul>
+</section>
+<section>
+<h2>Recurring bills</h2>
+<p>Bills repeat from their first due date. Mark each occurrence paid from the weekly planner.</p>
+<form id="bill">
+<label>Bill name<input name="name" required maxlength="100"></label>
+<label>First due date<input name="date" type="date" required min="1900-01-01" max="9998-12-31"></label>
+<label>Amount (USD)<input name="amount" type="number" min="0.01" max="9999999.99" step="0.01" required></label>
+<label>Repeats<select name="repeat"><option value="monthly">Monthly</option><option value="weekly">Weekly</option><option value="biweekly">Every two weeks</option><option value="yearly">Yearly</option></select></label>
+<button>Add bill</button></form>
+<ul id="bills"></ul>
+</section>
+<section>
+<h2>Savings goals</h2>
+<p>Recorded contributions count against the weekly budget on the date saved.</p>
+<form id="goal"><label>Goal name<input name="name" required maxlength="100"></label>
+<label>Target (USD)<input name="amount" type="number" min="0.01" max="9999999.99" step="0.01" required></label>
+<button>Add goal</button></form>
+<div id="goals"></div>
+</section>
+<section><h2>History</h2><p>Budget entries, paid bills and savings contributions across all weeks.</p><ul id="history"></ul></section>
+<section><h2>Backups</h2><p>Keep backups private. You’ll need the passphrase used to create the backup.</p><button id="export">Download encrypted backup</button>
+<label class="file">Restore encrypted backup<input id="import" type="file" accept=".json,application/json"></label></section>
+</div>
+</main>
+</body></html>
